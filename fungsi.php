@@ -1,59 +1,112 @@
 <?php
-// =====================================================
-// fungsi.php — konstanta dan function bersama
-// Data masuk lewat PARAMETER, bukan variabel global (scope)
-// =====================================================
-
-const NAMA_APLIKASI = "Perpus Mini";
-
-// Mengubah angka stok menjadi status teks
-function labelStok(int $stok): string
+function ambilKategori(mysqli $koneksi): array
 {
-    if ($stok === 0) {
-        return "Habis";
+    $hasil = mysqli_query(
+        $koneksi,
+        "SELECT id, nama FROM kategori ORDER BY nama"
+    );
+
+    $daftar = [];
+
+    while ($baris = mysqli_fetch_assoc($hasil)) {
+        $daftar[$baris["id"]] = $baris["nama"];
     }
 
-    if ($stok <= 2) {
+    return $daftar;
+}
+
+function ambilBuku(
+    mysqli $koneksi,
+    int $kategoriId = 0,
+    string $kunci = ""
+): array {
+    $pola = "%" . $kunci . "%";
+
+    $sql = "SELECT b.id, b.judul, b.penulis, b.tahun,
+            b.stok, k.nama AS kategori
+            FROM buku b
+            JOIN kategori k ON k.id = b.kategori_id
+            WHERE (? = 0 OR b.kategori_id = ?)
+            AND (b.judul LIKE ? OR b.penulis LIKE ?)
+            ORDER BY b.judul";
+
+    $stmt = mysqli_prepare($koneksi, $sql);
+
+    mysqli_stmt_bind_param(
+        $stmt,
+        "iiss",
+        $kategoriId,
+        $kategoriId,
+        $pola,
+        $pola
+    );
+
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $daftar = [];
+
+    while ($baris = mysqli_fetch_assoc($hasil)) {
+        $daftar[] = $baris;
+    }
+
+    return $daftar;
+}
+
+function ambilRingkasan(mysqli $koneksi): array
+{
+    $hasil = mysqli_query(
+        $koneksi,
+        "SELECT COUNT(*) AS judul,
+        COALESCE(SUM(stok), 0) AS stok FROM buku"
+    );
+
+    return mysqli_fetch_assoc($hasil);
+}
+
+function labelStok(int $stok): string
+{
+    if ($stok >= 5) {
+        return "Tersedia";
+    }
+
+    if ($stok > 0) {
         return "Menipis";
     }
 
-    return "Tersedia";
+    return "Habis";
 }
 
-// TUGAS MODIFIKASI 1: tahun menjadi dekade, 1980 -> "1980-an"
-function labelTahun(int $tahun): string
+function tokenCsrf(): string
 {
-    $dekade = intdiv($tahun, 10) * 10;
-
-    return $dekade . "-an";
-}
-
-// TUGAS MODIFIKASI 2: cari berdasarkan JUDUL atau PENULIS
-// array_filter mengembalikan array baru tanpa mengubah array asal
-function cariBuku(array $daftar, string $kata): array
-{
-    $kata = trim($kata);
-
-    // Kata kunci kosong: kembalikan semua buku
-    if ($kata === "") {
-        return $daftar;
+    if (empty($_SESSION["token"])) {
+        $_SESSION["token"] = bin2hex(random_bytes(32));
     }
 
-    // Closure menerima satu baris buku; $kata dibawa masuk lewat use
-    return array_filter($daftar, function (array $b) use ($kata): bool {
-        $kataKecil = strtolower($kata);          // samakan huruf besar-kecil
-        $judul     = strtolower($b["judul"]);
-        $penulis   = strtolower($b["penulis"]);
-
-        return str_contains($judul, $kataKecil)
-            || str_contains($penulis, $kataKecil);
-    });
+    return $_SESSION["token"];
 }
 
-// Tanggal dari server, zona waktu Makassar
-function tanggalServer(): string
+function tokenSah(): bool
 {
-    date_default_timezone_set("Asia/Makassar");
+    $kirim = $_POST["token"] ?? "";
 
-    return date("d-m-Y");
+    if (!isset($_SESSION["token"]) || $kirim === "") {
+        return false;
+    }
+
+    return hash_equals($_SESSION["token"], $kirim);
+}
+
+function ambilBukuSatu(mysqli $koneksi, int $id)
+{
+    $stmt = mysqli_prepare(
+        $koneksi,
+        "SELECT id, judul, penulis, kategori_id, tahun, stok
+         FROM buku WHERE id = ?"
+    );
+
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+
+    return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 }

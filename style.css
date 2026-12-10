@@ -367,3 +367,116 @@ ul.pesan-error {
     background-color: #fee2e2;
     color: #991b1b;
 }
+/* 14. Halaman masuk */
+.latar-masuk {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background-color: #f8fafc;
+}
+
+.kartu-masuk {
+    width: 380px;
+    padding: 28px 32px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.kartu-masuk h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.kartu-masuk .ringkas {
+    margin: 0 0 20px;
+}
+
+.kartu-masuk .pesan-error {
+    margin: 14px 0;
+}
+
+/* 15. Form vertikal dan pesan error */
+.form-vertikal {
+    max-width: 460px;
+}
+
+.form-vertikal p {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 14px;
+}
+
+.form-vertikal label {
+    font-size: 14px;
+    color: #64748b;
+}
+
+.form-vertikal input,
+.form-vertikal select {
+    padding: 9px 11px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.form-vertikal button {
+    align-self: flex-start;
+}
+
+ul.pesan-error {
+    margin: 0 0 18px;
+    padding: 12px 12px 12px 30px;
+    background-color: #fdecef;
+    border: 1px solid #f5c2c7;
+    border-radius: 8px;
+    color: #dc2626;
+}
+
+.form-cari label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.form-cari input {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font: inherit;
+}
+/* 16. Kolom aksi (Praktikum08) */
+.tautan-bahaya {
+    background-color : transparent;
+    color: #dc2626;
+    border: 0;
+    padding: 0;
+    font-size: 14px;
+}
+
+.tautan-bahaya:hover {
+    background-color: transparent;
+    text-decoration: underline;
+}
+
+.form-hapus{
+    display: inline;
+    margin: 0;
+}
+
+.aksi{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.aksi a{
+    display: inline-block;
+    margin-bottom: 4px;
+}

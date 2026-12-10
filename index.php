@@ -1,178 +1,103 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Perpus Mini</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    <main class="konten">
-        <h1>Katalog Buku</h1>
-        <?php
-
-// =====================================================
-// index.php — halaman utama Perpus Mini (Praktikum 06)
-// Urutan: kepala berkas -> data -> logika -> tampilan
-// =====================================================
+<?php
+require __DIR__ . "/auth.php";
+require __DIR__ . "/koneksi.php";
 require __DIR__ . "/fungsi.php";
 
 $judulHalaman = "Katalog Buku";
-$pesan        = "";
-$kelasPesan   = "pesan-sukses";
+$kategoriTerpilih = (int) ($_GET["kategori"] ?? 0);
+$kunci = trim($_GET["cari"] ?? "");
+$status = $_GET["status"] ?? "";
 
-// Daftar kategori (id => nama)
-$kategori = [
-    1 => "Pemrograman",
-    2 => "Novel",
-    3 => "Sejarah",
-    4 => "Pengembangan Diri"
+// Teks pesan hanya diambil dari daftar putih, bukan dari URL.
+$teksStatus = [
+    "tambah"    => ["Buku baru berhasil disimpan.", "pesan-sukses"],
+    "ubah"      => ["Perubahan berhasil disimpan.", "pesan-sukses"],
+    "hapus"     => ["Buku berhasil dihapus.", "pesan-sukses"],
+    "tidak-ada" => ["Buku tidak ditemukan.", "pesan-error"],
+    "token"     => ["Token formulir tidak sah.", "pesan-error"],
 ];
 
-// Data buku: array multidimensi (data sementara, hilang saat refresh)
-$buku = [
-    [
-        "judul"    => "Clean Code",
-        "penulis"  => "Robert C. Martin",
-        "kategori" => 1,
-        "tahun"    => 2008,
-        "stok"     => 5
-    ],
-    [
-        "judul"    => "Laskar Pelangi",
-        "penulis"  => "Andrea Hirata",
-        "kategori" => 2,
-        "tahun"    => 2005,
-        "stok"     => 4
-    ],
-    [
-        "judul"    => "Bumi Manusia",
-        "penulis"  => "Pramoedya Ananta Toer",
-        "kategori" => 2,
-        "tahun"    => 1980,
-        "stok"     => 2
-    ],
-    [
-        "judul"    => "Sapiens",
-        "penulis"  => "Yuval Noah Harari",
-        "kategori" => 3,
-        "tahun"    => 2011,
-        "stok"     => 3
-    ],
-    [
-        "judul"    => "Atomic Habits",
-        "penulis"  => "James Clear",
-        "kategori" => 4,
-        "tahun"    => 2018,
-        "stok"     => 6
-    ]
-];
+$pesan = "";
+$kelasPesan = "";
 
-// ---------- Menangani form Tambah Buku (method POST) ----------
-if (isset($_POST["simpan"])) {
-    $judulBaru    = trim($_POST["judul"] ?? "");
-    $penulisBaru  = trim($_POST["penulis"] ?? "");
-    $kategoriBaru = (int) ($_POST["kategori"] ?? 1);
-    $tahunBaru    = (int) ($_POST["tahun"] ?? 0);
-    $stokBaru     = (int) ($_POST["stok"] ?? 0);
-    $tahunMaks    = (int) date("Y");
-
-    // Validasi input satu per satu
-    if ($judulBaru === "" || $penulisBaru === "") {
-        $pesan      = "Judul dan penulis wajib diisi.";
-        $kelasPesan = "pesan-error";
-    } elseif (!array_key_exists($kategoriBaru, $kategori)) {
-        $pesan      = "Kategori tidak valid.";
-        $kelasPesan = "pesan-error";
-    } elseif ($tahunBaru < 1900 || $tahunBaru > $tahunMaks) {
-        $pesan      = "Tahun terbit harus antara 1900 dan {$tahunMaks}.";
-        $kelasPesan = "pesan-error";
-    } elseif ($stokBaru < 0) {
-        $pesan      = "Stok tidak boleh negatif.";
-        $kelasPesan = "pesan-error";
-    } else {
-        // Data valid: tambahkan ke array
-        $buku[] = [
-            "judul"    => $judulBaru,
-            "penulis"  => $penulisBaru,
-            "kategori" => $kategoriBaru,
-            "tahun"    => $tahunBaru,
-            "stok"     => $stokBaru
-        ];
-        // htmlspecialchars: cegah tag HTML dari input dijalankan browser
-        $pesan = "Buku ditambahkan: " . htmlspecialchars($judulBaru) . ".";
-    }
+if (isset($teksStatus[$status])) {
+    [$pesan, $kelasPesan] = $teksStatus[$status];
 }
 
-// ---------- Pencarian (method GET) ----------
-$kataCari = $_GET["cari"] ?? "";
-$hasil    = cariBuku($buku, $kataCari);
+$kategori = [];
+$buku = [];
+$ringkas = ["judul" => 0, "stok" => 0];
 
-// Tambahan: filter kategori dari link sidebar (?kategori=ID)
-$kategoriPilih = (int) ($_GET["kategori"] ?? 0);
-if ($kategoriPilih !== 0) {
-    $hasil = array_filter($hasil, function (array $b) use ($kategoriPilih): bool {
-        return $b["kategori"] === $kategoriPilih;
-    });
+try {
+    $kategori = ambilKategori($koneksi);
+    $buku = ambilBuku($koneksi, $kategoriTerpilih, $kunci);
+    $ringkas = ambilRingkasan($koneksi);
+} catch (mysqli_sql_exception $e) {
+    error_log("Katalog gagal dimuat: " . $e->getMessage());
+    $pesan = "Katalog buku gagal dimuat. Coba lagi beberapa saat.";
+    $kelasPesan = "pesan-error";
 }
 
-// $hasil dan $buku sudah siap, sehingga header dapat menampilkan jumlah hasil
 require __DIR__ . "/partials/header.php";
 ?>
-        <main class="konten">
-            <h1><?= $judulHalaman ?></h1>
 
-            <?php if ($pesan !== ""): ?>
-                <p class="<?= $kelasPesan ?>"><?= $pesan ?></p>
-            <?php endif; ?>
 
-            <?php if (count($hasil) === 0): ?>
-                <p class="ringkas">
-                    <?php if ($kataCari !== ""): ?>
-                        Tidak ada buku yang cocok dengan kata kunci
-                        "<?= htmlspecialchars($kataCari) ?>".
-                    <?php else: ?>
-                        Tidak ada buku pada kategori ini.
-                    <?php endif; ?>
-                </p>
-            <?php else: ?>
-                <div class="tabel-wrap">
-                    <table class="tabel-data">
-                        <caption>Koleksi <?= NAMA_APLIKASI ?></caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Judul</th>
-                                <th scope="col">Penulis</th>
-                                <th scope="col">Kategori</th>
-                                <th scope="col">Tahun</th>
-                                <th scope="col">Stok</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($hasil as $b): ?>
-                                <?php $status = labelStok($b["stok"]); ?>
-                                <tr>
-                                    <td><?= htmlspecialchars($b["judul"]) ?></td>
-                                    <td><?= htmlspecialchars($b["penulis"]) ?></td>
-                                    <td><?= htmlspecialchars($kategori[$b["kategori"]]) ?></td>
-                                    <td>
-                                        <?= $b["tahun"] ?>
-                                        <small class="dekade"><?= labelTahun($b["tahun"]) ?></small>
-                                    </td>
-                                    <td>
-                                        <?= $b["stok"] ?> &middot;
-                                        <span class="badge badge-<?= strtolower($status) ?>"><?= $status ?></span>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </main>
+
+<main class="konten">
+    <h1><?= $judulHalaman ?></h1>
+
+    <p class="ringkas">
+        Menampilkan <?= count($buku) ?> dari <?= $ringkas["judul"] ?> judul
+        <?php if ($kunci !== ""): ?>
+            untuk kata kunci &ldquo;<?= htmlspecialchars($kunci) ?>&rdquo;
+        <?php endif; ?>
+    </p>
+
+    <?php if ($pesan !== ""): ?>
+        <p class="<?= $kelasPesan ?>"><?= $pesan ?></p>
+    <?php endif; ?>
+
+    <?php if ($buku === []): ?>
+        <p class="ringkas">Tidak ada buku yang cocok. Coba kata kunci lain.</p>
+    <?php else: ?>
+        <table class="tabel-data">
+            <caption>Koleksi <?= NAMA_APLIKASI ?></caption>
+            <thead>
+                <tr>
+                    <th scope="col">Judul</th>
+                    <th scope="col">Penulis</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col">Tahun</th>
+                    <th scope="col">Stok</th>
+                    <th scope="col">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($buku as $b): ?>
+                    <tr>
+                        <td class="judul-buku"><?= htmlspecialchars($b["judul"]) ?></td>
+                        <td><?= htmlspecialchars($b["penulis"]) ?></td>
+                        <td><?= htmlspecialchars($b["kategori"]) ?></td>
+                        <td><?= $b["tahun"] ?></td>
+                        <td><?= $b["stok"] ?> &middot; <?= labelStok((int) $b["stok"]) ?></td>
+                        <td class="aksi">
+                            <a href="ubah.php?id=<?= (int) $b["id"] ?>">Ubah</a>
+
+                            <form action="hapus.php" method="post"
+                                class="form-hapus">
+                                <input type="hidden" name="id" value="<?= (int) $b["id"] ?>">
+                                <input type="hidden" name="token" value="<?= tokenCsrf() ?>">
+                                <button type="submit"
+                                    class="tautan-bahaya">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</main>
 
 <?php require __DIR__ . "/partials/sidebar.php"; ?>
 <?php require __DIR__ . "/partials/footer.php"; ?>
-    </main>
-</body>
-</html>
+
