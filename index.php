@@ -74,25 +74,26 @@ require __DIR__ . "/partials/header.php";
             </thead>
             <tbody>
                 <?php foreach ($buku as $b): ?>
-                    <tr>
-                        <td class="judul-buku"><?= htmlspecialchars($b["judul"]) ?></td>
-                        <td><?= htmlspecialchars($b["penulis"]) ?></td>
-                        <td><?= htmlspecialchars($b["kategori"]) ?></td>
-                        <td><?= $b["tahun"] ?></td>
-                        <td><?= $b["stok"] ?> &middot; <?= labelStok((int) $b["stok"]) ?></td>
-                        <td class="aksi">
-                            <a href="ubah.php?id=<?= (int) $b["id"] ?>">Ubah</a>
-
-                            <form action="hapus.php" method="post"
-                                class="form-hapus">
-                                <input type="hidden" name="id" value="<?= (int) $b["id"] ?>">
-                                <input type="hidden" name="token" value="<?= tokenCsrf() ?>">
-                                <button type="submit"
-                                    class="tautan-bahaya">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
+    <tr>
+        <td class="judul-buku"><?= htmlspecialchars($b["judul"]) ?></td>
+        <td><?= htmlspecialchars($b["penulis"]) ?></td>
+        <td><?= htmlspecialchars($b["kategori"]) ?></td>
+        <td><?= $b["tahun"] ?></td>
+        <td><?= $b["stok"] ?? "0" ?> &middot; <?= labelStok((int) $b["stok"]) ?></td>
+        <td class="aksi">
+            <?php if ($_SESSION["peran"] === "admin"): ?>
+                <a href="ubah.php?id=<?= (int) $b["id"] ?>">Ubah</a>
+                <form action="hapus.php" method="post" class="form-hapus">
+                    <input type="hidden" name="id" value="<?= (int) $b["id"] ?>">
+                    <input type="hidden" name="token" value="<?= tokenCsrf() ?>">
+                    <button type="submit" class="tautan-bahaya">Hapus</button>
+                </form>
+            <?php else: ?>
+                <span class="ringkas">&mdash;</span>
+            <?php endif; ?>
+        </td>
+    </tr>
+<?php endforeach; ?>
             </tbody>
         </table>
     <?php endif; ?>

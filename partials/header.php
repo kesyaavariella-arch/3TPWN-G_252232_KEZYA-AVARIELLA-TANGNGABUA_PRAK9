@@ -1,43 +1,24 @@
-<?php
-if (!defined('NAMA_APLIKASI')) {
-    define('NAMA_APLIKASI', 'Perpustakaan Mini');
-}
-
-$jumlahTampil = count($buku ?? []);
-$jumlahTotal = $ringkas["judul"] ?? 0;
-?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($judulHalaman) ?> - <?= NAMA_APLIKASI ?></title>
+    <title><?= htmlspecialchars($judulHalaman ?? "Perpus Mini") ?> &middot; Perpus Mini</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <header class="navbar">
-        <a class="brand" href="index.php">
-            <?= NAMA_APLIKASI ?>
-        </a>
-
-        <nav class="menu">
-            <a href="index.php">Katalog</a>
+<header class="navbar">
+    <a class="brand" href="index.php">Perpus Mini</a>
+    <nav class="menu">
+        <a href="index.php">Katalog</a>
+        <?php if ($_SESSION["peran"] === "admin"): ?>
             <a href="tambah.php">Tambah Buku</a>
-
-            <span class="akun">
-                <?= htmlspecialchars($_SESSION["nama"] ?? "") ?>
-                &middot;
-                <a href="logout.php">Keluar</a>
-            </span>
-        </nav>
-    </header>
-
-    <div class="info-hasil">
-        <p class="ringkas">
-            Menampilkan <strong><?= $jumlahTampil ?></strong> dari
-            <strong><?= $jumlahTotal ?></strong> judul.
-        </p>
-    </div>
-
-    <div class="halaman">
+            <a href="aktivitas.php">Aktivitas</a>
+        <?php endif; ?>
+        <span class="akun">
+            <?= htmlspecialchars($_SESSION["nama"]) ?>
+            <span class="lencana"><?= htmlspecialchars($_SESSION["peran"]) ?></span>
+            <a href="logout.php">Keluar</a>
+        </span>
+    </nav>
+</header>

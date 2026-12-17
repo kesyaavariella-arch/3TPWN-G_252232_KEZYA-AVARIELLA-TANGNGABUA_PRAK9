@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . "/auth.php";
+butuhPeran("admin");
 require __DIR__ . "/koneksi.php";
 require __DIR__ . "/fungsi.php";
 
@@ -29,6 +30,8 @@ if (mysqli_stmt_affected_rows($stmt) === 0) {
     header("Location: index.php?status=tidak-ada");
     exit;
 }
+
+catatLog($koneksi, "hapus", "Buku id " . $id);
 
 header("Location: index.php?status=hapus");
 exit;

@@ -2,7 +2,7 @@
 require __DIR__ . "/koneksi.php";
 
 $pesan = "";
-$user = "";
+$user = $_COOKIE["terakhir_masuk"] ?? "";
 
 if (isset($_POST["masuk"])) {
     $user = trim($_POST["user"] ?? "");
@@ -13,7 +13,7 @@ if (isset($_POST["masuk"])) {
     } else {
         $stmt = mysqli_prepare(
             $koneksi,
-            "SELECT id, nama, sandi FROM pengguna WHERE username = ?"
+            "SELECT id, nama, sandi, peran FROM pengguna WHERE username = ?"
         );
         mysqli_stmt_bind_param($stmt, "s", $user);
         mysqli_stmt_execute($stmt);
@@ -26,6 +26,10 @@ if (isset($_POST["masuk"])) {
 
             $_SESSION["id"] = $baris["id"];
             $_SESSION["nama"] = $baris["nama"];
+            $_SESSION["peran"] = $baris["peran"];
+
+            // Cookie hanya menyimpan nama pengguna, bukan kata sandi.
+            setcookie("terakhir_masuk", $user, time() + 60 * 60 * 24 * 30, "/");
 
             header("Location: index.php");
             exit;
@@ -49,7 +53,7 @@ if (isset($_POST["masuk"])) {
         <p class="ringkas">Gunakan akun terdaftar untuk mengelola katalog.</p>
 
         <?php if ($pesan !== ""): ?>
-            <p class="pesan-error"><?= $pesan ?></p>
+            <p class="pesan-error"><?= htmlspecialchars($pesan) ?></p>
         <?php endif; ?>
 
         <form method="post" action="login.php" class="form-vertikal">

@@ -52,6 +52,39 @@ function ambilBuku(
 
     return $daftar;
 }
+function catatLog(mysqli $koneksi, string $aksi, string $keterangan): void
+{
+    $id = (int) ($_SESSION["id"] ?? 0);
+
+    $stmt = mysqli_prepare(
+        $koneksi,
+        "INSERT INTO log_aktivitas (pengguna_id, aksi, keterangan)
+         VALUES (?, ?, ?)"
+    );
+    mysqli_stmt_bind_param($stmt, "iss", $id, $aksi, $keterangan);
+    mysqli_stmt_execute($stmt);
+}
+
+function ambilLog(mysqli $koneksi, int $batas = 20): array
+{
+    $stmt = mysqli_prepare(
+        $koneksi,
+        "SELECT l.aksi, l.keterangan, l.waktu, p.nama
+         FROM log_aktivitas l
+         LEFT JOIN pengguna p ON p.id = l.pengguna_id
+         ORDER BY l.id DESC
+         LIMIT ?"
+    );
+    mysqli_stmt_bind_param($stmt, "i", $batas);
+    mysqli_stmt_execute($stmt);
+
+    $daftar = [];
+    $hasil = mysqli_stmt_get_result($stmt);
+    while ($baris = mysqli_fetch_assoc($hasil)) {
+        $daftar[] = $baris;
+    }
+    return $daftar;
+}
 
 function ambilRingkasan(mysqli $koneksi): array
 {

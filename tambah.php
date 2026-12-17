@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . "/auth.php";
+butuhPeran("admin");
 require __DIR__ . "/koneksi.php";
 require __DIR__ . "/fungsi.php";
 
@@ -46,6 +47,8 @@ if (isset($_POST["simpan"])) {
             $isian["judul"], $isian["penulis"], $isian["kategori_id"],
             $isian["tahun"], $isian["stok"]);
         mysqli_stmt_execute($stmt);
+        catatLog($koneksi, "tambah", "Buku: " . $isian["judul"]);
+
 
         header("Location: index.php?status=tambah");
         exit;
